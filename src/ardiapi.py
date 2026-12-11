@@ -39,7 +39,7 @@ class Server:
 
         #The schema for the URL
         self.prefix = "https://"
-        if secure == False:
+        if secure == False and 'https:' not in srv:
             self.prefix = "http://"
         self.contexts = []
 
@@ -745,11 +745,11 @@ class Subscription:
         pass
     
     #Handle the long-polling request for live data
-    def _call(self,function):
+    def _call(self,function):        
         
-        if (len(self.codes) == 0 and self.mcallback is None):
-            time.sleep(1)
-            return
+        if (len(self.codes) == 0 and self.mcallback is None):            
+            time.sleep(1)            
+            return        
 
         try:            
             fullurl = self.core.server
@@ -773,11 +773,11 @@ class Subscription:
 
             fullurl = "http://" + fullurl
             fullurl += ":" + self.core.contexts[0].consolidator
-            fullurl += "/" + function
+            fullurl += "/" + function            
 
             if self.core.prefix == "https://":
                 #Use HTTPS Proxy
-                addr = "https://" + self.core.servername + "/data/livedata?format=json&port=" + this.dataport + "&action=" + function;                            
+                fullurl = "https://" + self.core.server + "/data/livedata?format=json&port=" + self.core.contexts[0].consolidator + "&action=" + function;                                        
 
             anydata = False
             post_data = {}
@@ -804,7 +804,7 @@ class Subscription:
                 else:
                     r = requests.post(fullurl,data={'id': self.subscription,'format': 'json' }, timeout=30)                
                 
-                returned = {}
+                returned = {}                
 
                 js = {}
                 try:
@@ -896,7 +896,7 @@ class Channel:
     def __repr__(self):
         return self.AsText()
 
-#An more user-friendly variant of the Subscription that accepts human-readable point names.
+#A more user-friendly variant of the Subscription that accepts human-readable point names.
 class Session:
     def __init__(self,server):
         self.server = server
@@ -987,8 +987,7 @@ class Session:
         return points
 
     def _dataupdates(self,updates,context):
-        updated = []
-        #print("New Data Updates Arrived: " + str(updates))
+        updated = []        
         for x in updates:
             try:
                 #print("Searching For " + x + " in" + str(self.mapping))
@@ -1040,8 +1039,7 @@ class Session:
             
             channels.append(chan)
 
-        for q in channels:        
-            #print("Adding " + str(q.name) + " / " + str(q.code))
+        for q in channels:                    
             self.channels.append(q)           
 
         return channels
@@ -1053,14 +1051,13 @@ class Session:
     def Start(self):
         self.subscription = Subscription(self.server)
         for n in self.channels:
-            if n.code != "":
-                #print("Subscribing To: " + n.code)
+            if n.code != "":                
                 self.subscription.AddCode(n.code)
                 if n.code not in self.mapping:
                     self.mapping[n.code] = []
                 self.mapping[n.code].append(n)
 
-        self.subscription.SetCallback(self._dataupdates,None)
+        self.subscription.SetCallback(self._dataupdates,None)        
         self.subscription.Connect()        
         return True
 
